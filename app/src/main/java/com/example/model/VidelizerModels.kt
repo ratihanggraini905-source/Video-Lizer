@@ -16,17 +16,14 @@ data class MediaItem(
 )
 
 enum class VisualizerStyle(val displayName: String, val description: String) {
-    CLASSIC_BARS("Classic Equalizer Bars", "Traditional vertical frequency bars with peak caps"),
-    RAINBOW_SPECTRUM("Rainbow Spectrum", "Vibrant multi-color frequency spectrum analyzer"),
-    MIRROR_SPECTRUM("Mirror Spectrum", "Symmetric center-mirrored audio bars"),
-    NEON_SPECTRUM("Neon Spectrum", "Glowing futuristic neon peaks and bars"),
-    CIRCULAR_SPECTRUM("Circular Audio Spectrum", "Radial spectrum bars surrounding the center"),
-    RADIAL_WAVEFORM("Radial Waveform", "Circular oscillating audio waveform"),
-    FREQUENCY_WAVE("Frequency Wave", "Smooth flowing wave responding to bass and treble"),
-    DOT_MATRIX("Dot Matrix Equalizer", "Retro LED dot matrix style equalizer"),
-    STYLE_3D("3D Style Equalizer", "Perspective isometric 3D-styled frequency bars"),
-    GRADIENT_SPECTRUM("Gradient Audio Spectrum", "Smooth color-gradient audio frequency visualizer"),
-    RGB_EQUALIZER("RGB Audio Visualizer", "Vibrant rainbow LED blocks with bottom reflection")
+    DOTS("Dots", "Responsive audio dots with soft glow and particle movement"),
+    CLASSIC_BARS("Classic Bars", "Clean mirrored frequency bars"),
+    MIRROR_BARS("Mirror Bars", "Symmetric mirrored spectrum with gradient fade"),
+    NEON_TUBES("Neon Tubes", "Bright neon tubes with bloom and glow"),
+    RADIAL_CIRCLE("Radial Circle", "Circular spectrum reacting to bass and treble"),
+    ARC_BURST("Arc Burst", "Pulsing radial arc segments"),
+    RIBBON_WAVE("Ribbon Wave", "Smooth flowing ribbon driven by FFT"),
+    STACKED_BLOCKS("Stacked Blocks", "Segmented blocks with responsive peaks")
 }
 
 enum class VisualizerPosition {
