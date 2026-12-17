@@ -84,7 +84,7 @@ fun MainScreen(viewModel: VidelizerViewModel) {
             if (pendingAudioImport) {
                 pendingAudioImport = false
                 audioPickerLauncher.launch(arrayOf("audio/*"))
-            } else microphoneEnabled = true
+            } else { viewModel.pause(); microphoneEnabled = true }
         } else pendingAudioImport = false
     }
 
@@ -215,6 +215,7 @@ fun MainScreen(viewModel: VidelizerViewModel) {
                                     onClick = {
                                         if (microphoneEnabled) {
                                             microphoneEnabled = false
+                                            if (projectState.audioMedia != null) viewModel.play()
                                         } else {
                                             val granted = ContextCompat.checkSelfPermission(
                                                 context, Manifest.permission.RECORD_AUDIO
