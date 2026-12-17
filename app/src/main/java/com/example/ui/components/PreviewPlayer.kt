@@ -31,7 +31,6 @@ import androidx.media3.ui.PlayerView
 import coil.compose.AsyncImage
 import com.example.model.MediaType
 import com.example.model.ProjectState
-import com.example.visualizer.VisualizerRenderer
 
 @Composable
 fun PreviewPlayer(
@@ -144,9 +143,15 @@ fun PreviewPlayer(
             }
 
             // Visualizer and text remain transparent overlays above the video/photo.
-            VisualizerRenderer(
-                config = projectState.visualizerConfig,
-                frequencyData = frequencyData,
+            IusVisualizerOverlay(
+                audioUri = projectState.audioMedia?.uri?.toString(),
+                isPlaying = isPlaying,
+                currentPosition = currentPosition,
+                style = projectState.visualizerConfig.style,
+                barCount = projectState.visualizerConfig.barCount,
+                sensitivity = projectState.visualizerConfig.sensitivity,
+                opacity = projectState.visualizerConfig.opacity,
+                glow = projectState.visualizerConfig.glow,
                 modifier = Modifier
                     .fillMaxSize()
                     .pointerInput(projectState.visualizerConfig.locked) {
