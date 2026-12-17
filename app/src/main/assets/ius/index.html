@@ -301,7 +301,19 @@
       margin:0 !important; padding:0 !important; overflow:hidden !important;
       background:transparent !important;
     }
-    .top-main > div:first-child,
+    /* The first child of .top-main CONTAINS the stage canvas.
+       Never hide this wrapper; hide only its decorative controls. */
+    .top-main > div:first-child {
+      display:block !important;
+      position:absolute !important;
+      inset:0 !important;
+      width:100% !important;
+      height:100% !important;
+      margin:0 !important;
+      padding:0 !important;
+      overflow:hidden !important;
+      background:transparent !important;
+    }
     .title, .toolbar, .audio-bar, .energy-bar-row,
     .status, .controls, .hint, .beat-flash {
       display:none !important;
