@@ -84,55 +84,56 @@ class AudioEngine(private val context: Context) {
                             if (fft != null && fft.isNotEmpty() && _isPlaying.value) {
                                 val n = 32
                                 val out = FloatArray(n)
-                                // Android Visualizer FFT bytes: DC, Nyquist, then
-                                // interleaved real/imaginary values for each frequency bin.
+                                // Decode Android's interleaved FFT bins into logarithmic bands.
                                 val maxBin = (fft.size / 2 - 1).coerceAtLeast(2)
                                 val minLog = kotlin.math.ln(1.0)
                                 val maxLog = kotlin.math.ln(maxBin.toDouble())
                                 val raw = FloatArray(n)
+                                var totalEnergy = 0.0
+                                var totalSamples = 0
 
                                 for (i in 0 until n) {
-                                    val lowEdge = kotlin.math.exp(
-                                        minLog + (maxLog - minLog) * i.toDouble() / n
-                                    )
-                                    val highEdge = kotlin.math.exp(
-                                        minLog + (maxLog - minLog) * (i + 1).toDouble() / n
-                                    )
-                                    val startBin = lowEdge.toInt().coerceIn(1, maxBin)
-                                    val endBin = kotlin.math.ceil(highEdge).toInt()
-                                        .coerceIn(startBin + 1, maxBin + 1)
-
+                                    val lowEdge = kotlin.math.exp(minLog + (maxLog - minLog) * i / n)
+                                    val highEdge = kotlin.math.exp(minLog + (maxLog - minLog) * (i + 1) / n)
+                                    val firstBin = lowEdge.toInt().coerceIn(1, maxBin)
+                                    val lastBin = kotlin.math.ceil(highEdge).toInt()
+                                        .coerceIn(firstBin + 1, maxBin + 1)
                                     var peak = 0.0
-                                    var sumSquares = 0.0
+                                    var sum = 0.0
                                     var samples = 0
-                                    for (bin in startBin until endBin) {
-                                        val realIndex = bin * 2
-                                        val imagIndex = realIndex + 1
-                                        if (imagIndex < fft.size) {
-                                            val real = fft[realIndex].toInt().toDouble()
-                                            val imag = fft[imagIndex].toInt().toDouble()
-                                            val magnitude = kotlin.math.sqrt(real * real + imag * imag)
-                                            if (magnitude > peak) peak = magnitude
-                                            sumSquares += magnitude * magnitude
+                                    for (bin in firstBin until lastBin) {
+                                        val reIndex = bin * 2
+                                        val imIndex = reIndex + 1
+                                        if (imIndex < fft.size) {
+                                            val re = fft[reIndex].toInt().toDouble()
+                                            val im = fft[imIndex].toInt().toDouble()
+                                            val magnitude = kotlin.math.sqrt(re * re + im * im)
+                                            peak = maxOf(peak, magnitude)
+                                            sum += magnitude * magnitude
                                             samples++
                                         }
                                     }
-
-                                    val rms = if (samples > 0) kotlin.math.sqrt(sumSquares / samples) else 0.0
-                                    // Blend peak and RMS so narrow transients and sustained tones
-                                    // both activate their corresponding bars.
-                                    val energy = peak * 0.65 + rms * 0.35
-                                    raw[i] = (kotlin.math.sqrt(energy / 82.0).toFloat())
+                                    val rms = if (samples == 0) 0.0 else kotlin.math.sqrt(sum / samples)
+                                    val magnitude = peak * 0.68 + rms * 0.32
+                                    raw[i] = (kotlin.math.sqrt(magnitude / 48.0)).toFloat()
                                         .coerceIn(0f, 1f)
+                                    totalEnergy += sum
+                                    totalSamples += samples
                                 }
 
-                                // Gently spread energy into neighboring bands. This prevents
-                                // isolated silent-looking bars while preserving the music's shape.
+                                // A small broadband component keeps quiet frequency bands visibly
+                                // responsive, while local energy still determines each bar's shape.
+                                val globalLevel = if (totalSamples > 0) {
+                                    kotlin.math.sqrt(totalEnergy / totalSamples / 48.0).toFloat()
+                                        .coerceIn(0f, 1f)
+                                } else 0f
                                 for (i in 0 until n) {
-                                    val left = if (i > 0) raw[i - 1] * 0.58f else 0f
-                                    val right = if (i < n - 1) raw[i + 1] * 0.58f else 0f
-                                    val energy = maxOf(raw[i], left, right)
-                                    out[i] = (0.10f + energy * 0.90f).coerceIn(0.08f, 1f)
+                                    val left = if (i > 0) raw[i - 1] * 0.62f else raw[i] * 0.35f
+                                    val right = if (i < n - 1) raw[i + 1] * 0.62f else raw[i] * 0.35f
+                                    val neighborhood = maxOf(raw[i], left, right)
+                                    val broadband = globalLevel * 0.18f
+                                    out[i] = (0.055f + neighborhood * 0.78f + broadband)
+                                        .coerceIn(0.055f, 1f)
                                 }
                                 _frequencyData.value = applySmoothing(out)
                             }
