@@ -20,6 +20,7 @@ class VidelizerViewModel(application: Application) : AndroidViewModel(applicatio
     val currentPosition: StateFlow<Int> = audioEngine.currentPosition
     val duration: StateFlow<Int> = audioEngine.duration
     val frequencyData: StateFlow<FloatArray> = audioEngine.frequencyData
+    val visualizerError: StateFlow<String?> = audioEngine.visualizerError
 
     private val _isExporting = MutableStateFlow(false)
     val isExporting: StateFlow<Boolean> = _isExporting.asStateFlow()
