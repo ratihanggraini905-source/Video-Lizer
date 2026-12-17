@@ -157,6 +157,16 @@ fun RightPanel(
                     }
 
                     item {
+                        Text("Number of Bars: ${projectState.visualizerConfig.barCount}", color = Color.LightGray, fontSize = 12.sp)
+                        Slider(
+                            value = projectState.visualizerConfig.barCount.toFloat(),
+                            onValueChange = { count -> viewModel.updateVisualizerConfig { it.copy(barCount = count.toInt().coerceIn(8, 64)) } },
+                            valueRange = 8f..64f,
+                            steps = 55
+                        )
+                    }
+
+                    item {
                         Text("Opacity: ${(projectState.visualizerConfig.opacity * 100).toInt()}%", color = Color.LightGray, fontSize = 12.sp)
                         Slider(
                             value = projectState.visualizerConfig.opacity,
