@@ -273,6 +273,16 @@
     @media (max-width: 640px) {
       .controls { grid-template-columns: repeat(2, 1fr); }
     }
+    /* Transparent overlay mode for Video-Lizer. */
+    html, body { width:100%; height:100%; min-height:100%; margin:0 !important; padding:0 !important; overflow:hidden !important; background:transparent !important; }
+    .wrap, .panel, .top, .top-main, .stage-panel, .stage-wrap {
+      display:block !important; width:100% !important; height:100% !important;
+      min-height:100% !important; max-height:none !important; margin:0 !important;
+      padding:0 !important; border:0 !important; border-radius:0 !important;
+      background:transparent !important; overflow:hidden !important;
+    }
+    .title, .toolbar, .audio-bar, .energy-bar-row, .status, .controls, .hint, .beat-flash { display:none !important; }
+    canvas { display:block !important; width:100% !important; height:100% !important; border-radius:0 !important; background:transparent !important; pointer-events:none !important; }
   </style>
 </head>
 <body>
@@ -854,7 +864,10 @@
     const audio = audioLayer?.element;
     const canAnalyse = analyserNode && frequencyData && audio && !audio.paused && !audio.ended;
 
-    if (!canAnalyse) return getFallbackBars(barCount);
+    if (!canAnalyse) return {
+      bars: new Array(barCount).fill(0),
+      bass: 0, mid: 0, treble: 0, overall: 0, pulse: 0, beat: false
+    };
 
     analyserNode.smoothingTimeConstant = clamp(0.35 + smoothing * 0.6, 0.35, 0.97);
     analyserNode.getByteFrequencyData(frequencyData);
@@ -1663,10 +1676,78 @@
     canvas.title = 'Drag to reposition background • Pinch with two fingers to resize background';
   })();
 
+  // Native Android bridge. I/US Web Audio FFT analyses the same imported track;
+  // the native MediaPlayer remains audible, so this analysis path is muted after the analyser.
+  let videoLizerPendingPlay = false;
+  let videoLizerPendingSeek = 0;
+
+  window.videoLizerLoadAudioUri = function(uri) {
+    clearMusic();
+    if (!uri) return;
+    const audio = new Audio();
+    audio.src = uri;
+    audio.preload = 'auto';
+    audio.crossOrigin = 'anonymous';
+    audio.addEventListener('loadedmetadata', async () => {
+      audioLayer = { element: audio, url: null, name: 'Video-Lizer audio' };
+      const connected = attachAudioAnalysis(audio);
+      if (audioGainNode) audioGainNode.gain.value = 0;
+      updateSeekUi(true);
+      if (videoLizerPendingSeek > 0 && Number.isFinite(audio.duration)) {
+        audio.currentTime = Math.min(videoLizerPendingSeek, audio.duration);
+      }
+      if (videoLizerPendingPlay) {
+        await resumeAudioContext();
+        audio.play().catch(() => {});
+      }
+      setStatus(connected ? 'I/US FFT connected.' : 'Audio analysis connection unavailable.');
+    }, { once: true });
+    audio.addEventListener('error', () => {
+      disconnectAudioSource();
+      audioLayer = null;
+      setStatus('Unable to analyse imported audio in WebView.');
+    }, { once: true });
+  };
+
+  window.videoLizerPlay = async function() {
+    videoLizerPendingPlay = true;
+    await resumeAudioContext();
+    const audio = audioLayer?.element;
+    if (audio) audio.play().catch(() => {});
+  };
+  window.videoLizerPause = function() {
+    videoLizerPendingPlay = false;
+    audioLayer?.element?.pause();
+  };
+  window.videoLizerSync = function(seconds) {
+    videoLizerPendingSeek = Math.max(0, Number(seconds) || 0);
+    const audio = audioLayer?.element;
+    if (audio && Number.isFinite(audio.duration) &&
+        Math.abs(audio.currentTime - videoLizerPendingSeek) > 0.45) {
+      audio.currentTime = Math.min(videoLizerPendingSeek, audio.duration);
+    }
+  };
+  window.videoLizerSetStyle = function(style) {
+    if (el.barStyle) el.barStyle.value = style;
+  };
+  window.videoLizerSetBars = function(count) {
+    if (el.bars) el.bars.value = clamp(Number(count) || 32, 20, 64);
+  };
+  window.videoLizerSetSensitivity = function(value) {
+    if (el.motion) el.motion.value = clamp((Number(value) || 1.5) * 32, 1, 100);
+    if (el.audioInfluence) el.audioInfluence.value = 100;
+  };
+  window.videoLizerSetOpacity = function(value) {
+    canvas.style.opacity = clamp(Number(value) || 0, 0, 1);
+  };
+  window.videoLizerSetGlow = function(enabled) {
+    if (el.glow) el.glow.value = enabled ? 24 : 0;
+  };
+
   resizeFromPreset();
   updateSeekUi(true);
   document.documentElement.style.setProperty('--accent', el.waveColor.value || '#ffffff');
-  loadDefaultBackground();
+  clearBackground();
   frame(performance.now());
 </script>
 </body>
