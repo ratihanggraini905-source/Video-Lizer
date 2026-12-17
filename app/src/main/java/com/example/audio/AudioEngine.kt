@@ -83,15 +83,41 @@ class AudioEngine(private val context: Context) {
                             if (fft != null && fft.isNotEmpty() && _isPlaying.value) {
                                 val n = 32
                                 val out = FloatArray(n)
-                                // True FFT magnitude calculation
+                                // Spread 32 bars across the usable FFT bins and use logarithmic
+                                // amplitude scaling. Linear scaling made most music appear as
+                                // a thin, almost motionless strip on phone speakers.
+                                val maxBin = (fft.size / 2 - 1).coerceAtLeast(2)
                                 for (i in 0 until n) {
-                                    val rIndex = i * 2
-                                    val iIndex = i * 2 + 1
-                                    val r = if (rIndex < fft.size) fft[rIndex].toInt() else 0
-                                    val im = if (iIndex < fft.size) fft[iIndex].toInt() else 0
-                                    val magnitude = kotlin.math.sqrt((r * r + im * im).toDouble()).toFloat()
-                                    // Normalize magnitude (FFT range 0 to 128+)
-                                    out[i] = kotlin.math.sqrt((magnitude / 128f).coerceIn(0f, 1f)).coerceIn(0.05f, 1f)
+                                    val startRatio = i.toDouble() / n.toDouble()
+                                    val endRatio = (i + 1).toDouble() / n.toDouble()
+                                    val startBin = kotlin.math.exp(
+                                        kotlin.math.ln(1.0) +
+                                            (kotlin.math.ln(maxBin.toDouble()) - kotlin.math.ln(1.0)) * startRatio
+                                    ).toInt().coerceIn(1, maxBin)
+                                    val endBin = kotlin.math.exp(
+                                        kotlin.math.ln(1.0) +
+                                            (kotlin.math.ln(maxBin.toDouble()) - kotlin.math.ln(1.0)) * endRatio
+                                    ).toInt().coerceIn(startBin + 1, maxBin + 1)
+
+                                    var magnitudeSum = 0.0
+                                    var samples = 0
+                                    for (bin in startBin until endBin) {
+                                        val realIndex = bin * 2
+                                        val imagIndex = realIndex + 1
+                                        if (imagIndex < fft.size) {
+                                            val real = fft[realIndex].toInt()
+                                            val imag = fft[imagIndex].toInt()
+                                            magnitudeSum += kotlin.math.sqrt(
+                                                (real * real + imag * imag).toDouble()
+                                            )
+                                            samples++
+                                        }
+                                    }
+                                    val averageMagnitude = if (samples > 0) magnitudeSum / samples else 0.0
+                                    val logarithmicLevel =
+                                        (kotlin.math.ln(1.0 + averageMagnitude) / kotlin.math.ln(129.0))
+                                            .toFloat()
+                                    out[i] = (logarithmicLevel * 1.15f).coerceIn(0.04f, 1f)
                                 }
                                 _frequencyData.value = applySmoothing(out)
                             }
