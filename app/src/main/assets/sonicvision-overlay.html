@@ -1948,10 +1948,12 @@
 
     // Native Android bridge: the app's MediaPlayer/Visualizer owns audio capture.
     // WebView receives only normalized FFT bands; no duplicate audio player is started.
-    window.setNativeSpectrum = function(values) {
+    window.setNativeSpectrum = function(values, audioActive) {
       if (!Array.isArray(values)) return;
       state.nativeBins = Float32Array.from(values, v => clamp(Number(v) || 0, 0, 1));
-      state.source = 'native';
+      // When no Android audio is playing, keep the visualizer visibly animated.
+      // Switch back to the real FFT stream as soon as imported audio starts.
+      state.source = audioActive ? 'native' : 'sim';
       state.isPlaying = true;
     };
     window.setNativeSettings = function(sensitivity, opacity, glow, barCount) {
