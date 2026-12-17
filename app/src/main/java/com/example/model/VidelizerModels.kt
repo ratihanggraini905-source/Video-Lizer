@@ -44,6 +44,7 @@ data class VisualizerConfig(
     val height: Float = 0.25f,
     val opacity: Float = 0.9f,
     val sensitivity: Float = 1.5f,
+    val barCount: Int = 32,
     val glow: Boolean = true,
     val lineThickness: Float = 4f,
     val bassBoost: Float = 1.2f,
