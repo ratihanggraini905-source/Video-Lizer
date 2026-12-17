@@ -11,6 +11,7 @@ import android.webkit.WebViewClient
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -25,6 +26,7 @@ fun SonicVisionWebOverlay(
     opacity: Float,
     glow: Boolean,
     barCount: Int,
+    microphoneEnabled: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val webViewState = remember { mutableStateOf<WebView?>(null) }
@@ -43,6 +45,18 @@ fun SonicVisionWebOverlay(
         }
     }
 
+    LaunchedEffect(microphoneEnabled, pageReady.value) {
+        val webView = webViewState.value
+        if (pageReady.value && webView != null) {
+            val command = if (microphoneEnabled) {
+                "document.querySelector('[data-source=mic]')?.click();"
+            } else {
+                "if (window.__nativeMicWasOn) { document.querySelector('[data-source=sim]')?.click(); }"
+            }
+            webView.evaluateJavascript(command, null)
+            webView.evaluateJavascript("window.__nativeMicWasOn = " + microphoneEnabled.toString() + ";", null)
+        }
+    }
     AndroidView(
         modifier = modifier.fillMaxSize(),
         factory = { context ->
@@ -71,7 +85,7 @@ fun SonicVisionWebOverlay(
                 webViewClient = object : WebViewClient() {
                     override fun onPageFinished(view: WebView, url: String?) {
                         pageReady.value = true
-                        view.pushNativeData(frequencyData, sensitivity, opacity, glow, barCount)
+                        view.pushNativeData(frequencyData, sensitivity, opacity, glow, barCount, microphoneEnabled)
                     }
                 }
                 webViewState.value = this
@@ -80,7 +94,7 @@ fun SonicVisionWebOverlay(
         },
         update = { webView ->
             if (pageReady.value) {
-                webView.pushNativeData(frequencyData, sensitivity, opacity, glow, barCount)
+                webView.pushNativeData(frequencyData, sensitivity, opacity, glow, barCount, microphoneEnabled)
             }
         }
     )
@@ -91,12 +105,13 @@ private fun WebView.pushNativeData(
     sensitivity: Float,
     opacity: Float,
     glow: Boolean,
-    barCount: Int
+    barCount: Int,
+    microphoneEnabled: Boolean
 ) {
     val bands = frequencyData.joinToString(prefix = "[", postfix = "]") {
         it.coerceIn(0f, 1f).toString()
     }
-    evaluateJavascript("window.setNativeSpectrum && window.setNativeSpectrum($bands);", null)
+    if (!microphoneEnabled) evaluateJavascript("window.setNativeSpectrum && window.setNativeSpectrum($bands);", null)
     evaluateJavascript(
         "window.setNativeSettings && window.setNativeSettings($sensitivity, $opacity, ${if (glow) 1 else 0}, $barCount);",
         null
