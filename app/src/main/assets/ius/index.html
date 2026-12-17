@@ -294,7 +294,15 @@
       margin:0 !important; padding:0 !important; overflow:hidden !important;
       background:transparent !important;
     }
-    .top-main, .title, .toolbar, .audio-bar, .energy-bar-row,
+    /* Keep the parent that contains the canvas visible; hide only its controls column. */
+    .top-main {
+      position:absolute !important; inset:0 !important;
+      display:block !important; width:100% !important; height:100% !important;
+      margin:0 !important; padding:0 !important; overflow:hidden !important;
+      background:transparent !important;
+    }
+    .top-main > div:first-child,
+    .title, .toolbar, .audio-bar, .energy-bar-row,
     .status, .controls, .hint, .beat-flash {
       display:none !important;
     }
