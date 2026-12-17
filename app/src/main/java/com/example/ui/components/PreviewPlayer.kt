@@ -34,6 +34,7 @@ fun PreviewPlayer(
     currentPosition: Int,
     duration: Int,
     frequencyData: FloatArray,
+    microphoneEnabled: Boolean = false,
     onPlayClick: () -> Unit,
     onPauseClick: () -> Unit,
     onStopClick: () -> Unit,
@@ -142,6 +143,7 @@ fun PreviewPlayer(
                 opacity = projectState.visualizerConfig.opacity,
                 glow = projectState.visualizerConfig.glow,
                 barCount = projectState.visualizerConfig.barCount,
+                microphoneEnabled = microphoneEnabled,
                 modifier = Modifier.fillMaxSize()
             )
 
