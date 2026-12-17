@@ -146,9 +146,7 @@ fun PreviewPlayer(
 
             // Visualizer and text remain transparent overlays above the video/photo.
             IusVisualizerOverlay(
-                audioUri = projectState.audioMedia?.uri?.toString(),
-                isPlaying = isPlaying,
-                currentPosition = currentPosition,
+                frequencyData = frequencyData,
                 style = projectState.visualizerConfig.style,
                 barCount = projectState.visualizerConfig.barCount,
                 sensitivity = projectState.visualizerConfig.sensitivity,
