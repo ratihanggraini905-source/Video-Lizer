@@ -273,41 +273,75 @@ fun DrawScope.drawGradientSpectrum(data: FloatArray, primary: Color, secondary: 
 }
 
 fun DrawScope.drawRgbEqualizer(data: FloatArray, sensitivity: Float) {
-    val count = data.size.coerceAtMost(24)
-    val barWidth = size.width / (count * 1.5f)
-    val spacing = barWidth * 0.4f
-    val startX = (size.width - (count * (barWidth + spacing))) / 2f
-    val baselineY = size.height * 0.65f
-    val rainbowColors = listOf(Color.Red, Color.Magenta, Color.Blue, Color.Cyan, Color.Green, Color.Yellow)
+    if (data.isEmpty() || size.width <= 0f || size.height <= 0f) return
+
+    // A wide, segmented LED spectrum with a soft mirrored floor reflection.
+    val count = data.size.coerceIn(8, 64)
+    val sideMargin = size.width * 0.025f
+    val usableWidth = size.width - sideMargin * 2f
+    val gap = (usableWidth / count * 0.22f).coerceIn(1.5f, 5f)
+    val barWidth = (usableWidth - gap * (count - 1)) / count
+    val baselineY = size.height * 0.59f
+    val segmentGap = (size.height * 0.008f).coerceIn(1.5f, 3.5f)
+    val segmentHeight = ((size.height * 0.39f) / 20f - segmentGap).coerceAtLeast(3f)
+    val maxBlocks = (((baselineY - size.height * 0.08f) / (segmentHeight + segmentGap))
+        .toInt()).coerceIn(5, 24)
+    val reflectionBlocks = (maxBlocks * 0.72f).toInt().coerceAtLeast(3)
+
+    // Subtle luminous baseline anchors the equalizer without obscuring the video.
+    drawRect(
+        brush = Brush.horizontalGradient(
+            listOf(Color.Transparent, Color(0x66FFFFFF), Color.Transparent)
+        ),
+        topLeft = Offset(sideMargin, baselineY),
+        size = Size(usableWidth, 1.5f)
+    )
 
     for (i in 0 until count) {
-        val value = (data[i] * sensitivity).coerceIn(0.05f, 1f)
-        val maxBlocks = 12
-        val activeBlocks = (value * maxBlocks).toInt().coerceIn(1, maxBlocks)
-        val blockHeight = 10f
-        val blockSpacing = 3f
-        val x = startX + i * (barWidth + spacing)
-        val color = rainbowColors[i % rainbowColors.size]
+        val value = (data[i.coerceAtMost(data.lastIndex)] * sensitivity)
+            .coerceIn(0f, 1f)
+        val activeBlocks = (value * maxBlocks).toInt().coerceIn(0, maxBlocks)
+        val x = sideMargin + i * (barWidth + gap)
+        val hue = (275f + (i.toFloat() / (count - 1).coerceAtLeast(1)) * 360f) % 360f
+        val color = Color.hsv(hue, 0.92f, 1f)
 
-        // Main upward LED blocks
-        for (b in 0 until activeBlocks) {
-            val y = baselineY - (b * (blockHeight + blockSpacing))
-            val alpha = 1f - (b.toFloat() / maxBlocks) * 0.3f
+        // Soft glow behind active LED segments.
+        if (activeBlocks > 0) {
+            val glowHeight = activeBlocks * (segmentHeight + segmentGap)
             drawRect(
-                color = color.copy(alpha = alpha),
-                topLeft = Offset(x, y),
-                size = Size(barWidth, blockHeight)
+                color = color.copy(alpha = 0.12f),
+                topLeft = Offset(x - gap * 0.45f, baselineY - glowHeight),
+                size = Size(barWidth + gap * 0.9f, glowHeight + 2f)
             )
         }
 
-        // Reflected downward LED blocks with mirror reflection
-        for (b in 0 until (activeBlocks / 2)) {
-            val y = baselineY + 4f + (b * (blockHeight + blockSpacing))
-            val alpha = (0.4f - (b.toFloat() / maxBlocks) * 0.3f).coerceAtLeast(0.05f)
-            drawRect(
-                color = color.copy(alpha = alpha),
+        // Main upward LED column; inactive cells stay invisible for a clean look.
+        for (block in 0 until activeBlocks) {
+            val y = baselineY - (block + 1) * (segmentHeight + segmentGap)
+            val fade = (0.72f + 0.28f * (block.toFloat() / maxBlocks)).coerceIn(0f, 1f)
+            drawRoundRect(
+                color = color.copy(alpha = fade),
                 topLeft = Offset(x, y),
-                size = Size(barWidth, blockHeight)
+                size = Size(barWidth, segmentHeight),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(
+                    (segmentHeight * 0.12f).coerceAtMost(2f)
+                )
+            )
+        }
+
+        // Short mirrored reflection, fading smoothly toward the bottom.
+        val reflected = (activeBlocks * 0.72f).toInt().coerceAtMost(reflectionBlocks)
+        for (block in 0 until reflected) {
+            val y = baselineY + segmentGap + block * (segmentHeight + segmentGap)
+            val fade = (0.30f * (1f - block.toFloat() / reflectionBlocks))
+                .coerceAtLeast(0.025f)
+            drawRoundRect(
+                color = color.copy(alpha = fade),
+                topLeft = Offset(x, y),
+                size = Size(barWidth, segmentHeight),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(
+                    (segmentHeight * 0.12f).coerceAtMost(2f)
+                )
             )
         }
     }
