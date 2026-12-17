@@ -1,8 +1,12 @@
 package com.example.ui
 
+import android.Manifest
+import android.content.pm.PackageManager
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -64,6 +68,15 @@ fun MainScreen(viewModel: VidelizerViewModel) {
             val item = MediaItem(id = UUID.randomUUID().toString(), name = uri.lastPathSegment ?: "Audio", type = MediaType.AUDIO, uri = uri)
             viewModel.setAudioMedia(item)
         }
+    }
+
+    val context = LocalContext.current
+    val audioPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        // Audio playback remains available even if permission is denied;
+        // RECORD_AUDIO is needed for the live Android FFT visualizer.
+        audioPickerLauncher.launch(arrayOf("audio/*"))
     }
 
     var newTextContent by remember { mutableStateOf("") }
@@ -171,7 +184,20 @@ fun MainScreen(viewModel: VidelizerViewModel) {
                                         Spacer(modifier = Modifier.width(4.dp))
                                         Text("Photo", fontSize = 12.sp)
                                     }
-                                    Button(onClick = { audioPickerLauncher.launch(arrayOf("audio/*")) }, modifier = Modifier.weight(1f)) {
+                                    Button(
+                                        onClick = {
+                                            val hasAudioPermission = ContextCompat.checkSelfPermission(
+                                                context,
+                                                Manifest.permission.RECORD_AUDIO
+                                            ) == PackageManager.PERMISSION_GRANTED
+                                            if (hasAudioPermission) {
+                                                audioPickerLauncher.launch(arrayOf("audio/*"))
+                                            } else {
+                                                audioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                                            }
+                                        },
+                                        modifier = Modifier.weight(1f)
+                                    ) {
                                         Icon(Icons.Default.AudioFile, contentDescription = null, modifier = Modifier.size(18.dp))
                                         Spacer(modifier = Modifier.width(4.dp))
                                         Text("Audio", fontSize = 12.sp)
