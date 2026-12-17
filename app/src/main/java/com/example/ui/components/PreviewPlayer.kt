@@ -145,34 +145,13 @@ fun PreviewPlayer(
             }
 
             // Visualizer and text remain transparent overlays above the video/photo.
-            IusVisualizerOverlay(
+            SonicVisionWebOverlay(
                 frequencyData = frequencyData,
-                style = projectState.visualizerConfig.style,
-                barCount = projectState.visualizerConfig.barCount,
                 sensitivity = projectState.visualizerConfig.sensitivity,
                 opacity = projectState.visualizerConfig.opacity,
                 glow = projectState.visualizerConfig.glow,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .pointerInput(projectState.visualizerConfig.locked) {
-                        detectTransformGestures { _, pan, zoom, _ ->
-                            if (!projectState.visualizerConfig.locked) {
-                                visualizerScale = (visualizerScale * zoom).coerceIn(0.35f, 3f)
-                                val maxX = size.width * 0.45f
-                                val maxY = size.height * 0.45f
-                                visualizerOffset = Offset(
-                                    (visualizerOffset.x + pan.x).coerceIn(-maxX, maxX),
-                                    (visualizerOffset.y + pan.y).coerceIn(-maxY, maxY)
-                                )
-                            }
-                        }
-                    }
-                    .graphicsLayer {
-                        scaleX = visualizerScale
-                        scaleY = visualizerScale
-                        translationX = visualizerOffset.x
-                        translationY = visualizerOffset.y
-                    }
+                barCount = projectState.visualizerConfig.barCount,
+                modifier = Modifier.fillMaxSize()
             )
 
             projectState.textOverlays.forEach { textItem ->
