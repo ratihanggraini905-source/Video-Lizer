@@ -300,7 +300,8 @@ fun DrawScope.drawRgbEqualizer(data: FloatArray, sensitivity: Float) {
     for (i in 0 until count) {
         val value = (data[i.coerceAtMost(data.lastIndex)] * sensitivity)
             .coerceIn(0f, 1f)
-        // Round upward so low-level frequency activity still lights the first LED segment.\n        val activeBlocks = if (value > 0.045f) kotlin.math.ceil(value * maxBlocks).toInt().coerceIn(1, maxBlocks) else 0
+        // Round upward so low-level frequency activity still lights the first LED segment.
+        val activeBlocks = if (value > 0.045f) kotlin.math.ceil(value * maxBlocks).toInt().coerceIn(1, maxBlocks) else 0
         val x = sideMargin + i * (barWidth + gap)
         val hue = (275f + (i.toFloat() / (count - 1).coerceAtLeast(1)) * 360f) % 360f
         val color = Color.hsv(hue, 0.92f, 1f)
