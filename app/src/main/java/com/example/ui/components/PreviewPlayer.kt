@@ -144,6 +144,7 @@ fun PreviewPlayer(
                 glow = projectState.visualizerConfig.glow,
                 barCount = projectState.visualizerConfig.barCount,
                 microphoneEnabled = microphoneEnabled,
+                audioPlaying = isPlaying,
                 modifier = Modifier.fillMaxSize()
             )
 
