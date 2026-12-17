@@ -219,27 +219,12 @@ fun MainScreen(viewModel: VidelizerViewModel) {
                             }
 
                             HomeTool.VISUALIZER -> {
-                                Text("Visualizer Style & Customization", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                                Spacer(modifier = Modifier.height(12.dp))
-
-                                Text("Current Style: ${projectState.visualizerConfig.style.displayName}", color = Color.Cyan, fontSize = 13.sp)
+                                Text("SonicVision Pro — 8 Visualizer Modes", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Text("Pilih gaya visualizer langsung dari strip mode di atas video. Semua mode membaca FFT audio secara real-time.", color = Color.LightGray, fontSize = 12.sp)
                                 visualizerError?.let { Text(it, color = Color(0xFFFFB74D), fontSize = 11.sp) }
-                                Spacer(modifier = Modifier.height(8.dp))
-
-                                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    items(VisualizerStyle.values().toList()) { style ->
-                                        val isSelected = projectState.visualizerConfig.style == style
-                                        Button(
-                                            onClick = { viewModel.updateVisualizerConfig { it.copy(style = style) } },
-                                            colors = ButtonDefaults.buttonColors(containerColor = if (isSelected) MaterialTheme.colorScheme.primary else Color(0xFF1E2336))
-                                        ) {
-                                            Text(style.displayName, fontSize = 11.sp)
-                                        }
-                                    }
-                                }
-
                                 Spacer(modifier = Modifier.height(12.dp))
-                                Text("Number of Bars: ${projectState.visualizerConfig.barCount}", color = Color.LightGray, fontSize = 12.sp)
+                                Text("Spectrum Density: ${projectState.visualizerConfig.barCount}", color = Color.LightGray, fontSize = 12.sp)
                                 Slider(
                                     value = projectState.visualizerConfig.barCount.toFloat(),
                                     onValueChange = { count -> viewModel.updateVisualizerConfig { it.copy(barCount = count.toInt().coerceIn(8, 64)) } },
