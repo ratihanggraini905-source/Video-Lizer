@@ -322,11 +322,28 @@
       border:0 !important; border-radius:0 !important;
       background:transparent !important; overflow:hidden !important;
     }
-    canvas {
-      display:block !important; width:100% !important; height:100% !important;
+    /* Force the drawing surface into the WebView viewport itself.
+       Do not rely on the original IUS grid/flex ancestors for canvas sizing. */
+    .stage-panel, .stage-wrap {
+      position:static !important;
+      width:100% !important; height:100% !important;
+      min-height:0 !important; max-height:none !important;
+      margin:0 !important; padding:0 !important;
+      overflow:visible !important;
+      background:transparent !important;
+    }
+    canvas#c {
+      position:fixed !important;
+      inset:0 !important;
+      display:block !important;
+      width:100vw !important;
+      height:100vh !important;
+      max-width:none !important;
       margin:0 !important; padding:0 !important; border:0 !important;
       border-radius:0 !important; background:transparent !important;
+      opacity:1;
       pointer-events:none !important;
+      z-index:2147483647 !important;
     }
   </style>
 </head>
