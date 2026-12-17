@@ -1,0 +1,293 @@
+package com.example.visualizer
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import com.example.model.VisualizerConfig
+import com.example.model.VisualizerStyle
+import kotlin.math.cos
+import kotlin.math.sin
+
+@Composable
+fun VisualizerRenderer(
+    config: VisualizerConfig,
+    frequencyData: FloatArray,
+    modifier: Modifier = Modifier
+) {
+    val primaryColor = Color(config.colorPrimary)
+    val secondaryColor = Color(config.colorSecondary)
+    val opacity = config.opacity
+    val sensitivity = config.sensitivity
+
+    Canvas(modifier = modifier.fillMaxSize()) {
+        if (frequencyData.isEmpty()) return@Canvas
+
+        drawWithOpacity(opacity) {
+            when (config.style) {
+                VisualizerStyle.CLASSIC_BARS -> drawClassicBars(frequencyData, primaryColor, sensitivity)
+                VisualizerStyle.RAINBOW_SPECTRUM -> drawRainbowSpectrum(frequencyData, sensitivity)
+                VisualizerStyle.MIRROR_SPECTRUM -> drawMirrorSpectrum(frequencyData, primaryColor, secondaryColor, sensitivity)
+                VisualizerStyle.NEON_SPECTRUM -> drawNeonSpectrum(frequencyData, primaryColor, secondaryColor, config.glow, sensitivity)
+                VisualizerStyle.CIRCULAR_SPECTRUM -> drawCircularSpectrum(frequencyData, primaryColor, secondaryColor, sensitivity)
+                VisualizerStyle.RADIAL_WAVEFORM -> drawRadialWaveform(frequencyData, secondaryColor, sensitivity)
+                VisualizerStyle.FREQUENCY_WAVE -> drawFrequencyWave(frequencyData, primaryColor, config.lineThickness, sensitivity)
+                VisualizerStyle.DOT_MATRIX -> drawDotMatrix(frequencyData, primaryColor, secondaryColor, sensitivity)
+                VisualizerStyle.STYLE_3D -> draw3DStyleBars(frequencyData, primaryColor, secondaryColor, sensitivity)
+                VisualizerStyle.GRADIENT_SPECTRUM -> drawGradientSpectrum(frequencyData, primaryColor, secondaryColor, sensitivity)
+                VisualizerStyle.RGB_EQUALIZER -> drawRgbEqualizer(frequencyData, sensitivity)
+            }
+        }
+    }
+}
+
+inline fun DrawScope.drawWithOpacity(opacity: Float, block: DrawScope.() -> Unit) {
+    drawContext.canvas.saveLayer(androidx.compose.ui.geometry.Rect(0f, 0f, size.width, size.height), Paint().apply { this.alpha = opacity })
+    block()
+    drawContext.canvas.restore()
+}
+
+fun DrawScope.drawClassicBars(data: FloatArray, color: Color, sensitivity: Float) {
+    val count = data.size.coerceAtMost(24)
+    val barWidth = (size.width / (count * 1.5f))
+    val spacing = barWidth * 0.5f
+    val startX = (size.width - (count * (barWidth + spacing))) / 2f
+
+    for (i in 0 until count) {
+        val value = (data[i] * sensitivity).coerceIn(0.05f, 1f)
+        val barHeight = value * size.height * 0.7f
+        val x = startX + i * (barWidth + spacing)
+        val y = size.height - barHeight - 20f
+
+        // Bar
+        drawRect(
+            color = color,
+            topLeft = Offset(x, y),
+            size = Size(barWidth, barHeight)
+        )
+        // Peak cap
+        drawRect(
+            color = Color.White,
+            topLeft = Offset(x, y - 6f),
+            size = Size(barWidth, 4f)
+        )
+    }
+}
+
+fun DrawScope.drawRainbowSpectrum(data: FloatArray, sensitivity: Float) {
+    val count = data.size.coerceAtMost(28)
+    val width = size.width / count
+    val colors = listOf(Color.Red, Color.Yellow, Color.Green, Color.Cyan, Color.Blue, Color.Magenta)
+
+    for (i in 0 until count) {
+        val value = (data[i] * sensitivity).coerceIn(0.05f, 1f)
+        val h = value * size.height * 0.8f
+        val color = colors[i % colors.size]
+        drawRect(
+            color = color,
+            topLeft = Offset(i * width + 2f, size.height - h),
+            size = Size(width - 4f, h)
+        )
+    }
+}
+
+fun DrawScope.drawMirrorSpectrum(data: FloatArray, primary: Color, secondary: Color, sensitivity: Float) {
+    val count = data.size.coerceAtMost(20)
+    val centerY = size.height / 2f
+    val barWidth = size.width / (count * 2f)
+
+    for (i in 0 until count) {
+        val value = (data[i] * sensitivity).coerceIn(0.05f, 1f)
+        val h = value * centerY * 0.8f
+        val x = size.width / 2f + (i - count / 2f) * barWidth * 1.2f
+
+        val brush = Brush.verticalGradient(listOf(primary, secondary))
+        // Top mirror
+        drawRect(brush = brush, topLeft = Offset(x, centerY - h), size = Size(barWidth - 2f, h))
+        // Bottom mirror
+        drawRect(brush = brush, topLeft = Offset(x, centerY), size = Size(barWidth - 2f, h))
+    }
+}
+
+fun DrawScope.drawNeonSpectrum(data: FloatArray, primary: Color, secondary: Color, glow: Boolean, sensitivity: Float) {
+    val count = data.size.coerceAtMost(24)
+    val step = size.width / count
+
+    for (i in 0 until count) {
+        val value = (data[i] * sensitivity).coerceIn(0.05f, 1f)
+        val h = value * size.height * 0.75f
+        val x = i * step + step * 0.2f
+        val w = step * 0.6f
+        val y = size.height - h - 15f
+
+        val color = if (i % 2 == 0) primary else secondary
+        if (glow) {
+            drawRect(color = color.copy(alpha = 0.3f), topLeft = Offset(x - 4f, y - 4f), size = Size(w + 8f, h + 8f))
+        }
+        drawRect(color = color, topLeft = Offset(x, y), size = Size(w, h))
+    }
+}
+
+fun DrawScope.drawCircularSpectrum(data: FloatArray, primary: Color, secondary: Color, sensitivity: Float) {
+    val centerX = size.width / 2f
+    val centerY = size.height / 2f
+    val radius = kotlin.math.min(centerX, centerY) * 0.45f
+    val count = data.size.coerceAtMost(32)
+    val angleStep = (2.0f * Math.PI / count).toFloat()
+
+    for (i in 0 until count) {
+        val value = (data[i] * sensitivity).coerceIn(0.05f, 1f)
+        val angle = i * angleStep
+        val barLength = value * 120f
+        val startX = centerX + cos(angle) * radius
+        val startY = centerY + sin(angle) * radius
+        val endX = centerX + cos(angle) * (radius + barLength)
+        val endY = centerY + sin(angle) * (radius + barLength)
+
+        drawLine(
+            color = if (i % 2 == 0) primary else secondary,
+            start = Offset(startX, startY),
+            end = Offset(endX, endY),
+            strokeWidth = 6f,
+            cap = StrokeCap.Round
+        )
+    }
+}
+
+fun DrawScope.drawRadialWaveform(data: FloatArray, color: Color, sensitivity: Float) {
+    val centerX = size.width / 2f
+    val centerY = size.height / 2f
+    val baseRadius = kotlin.math.min(centerX, centerY) * 0.35f
+    val path = Path()
+    val count = data.size.coerceAtMost(32)
+    val angleStep = (2.0f * Math.PI / count).toFloat()
+
+    for (i in 0..count) {
+        val idx = i % count
+        val value = (data[idx] * sensitivity).coerceIn(0f, 1f)
+        val angle = i * angleStep
+        val r = baseRadius + value * 80f
+        val x = centerX + cos(angle) * r
+        val y = centerY + sin(angle) * r
+        if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+    }
+    path.close()
+    drawPath(path, color, style = Stroke(width = 4f))
+}
+
+fun DrawScope.drawFrequencyWave(data: FloatArray, color: Color, thickness: Float, sensitivity: Float) {
+    val path = Path()
+    val step = size.width / (data.size - 1).coerceAtLeast(1)
+    val centerY = size.height / 2f
+
+    for (i in data.indices) {
+        val value = (data[i] * sensitivity).coerceIn(0f, 1f)
+        val x = i * step
+        val y = centerY + sin(i * 0.5f) * (value * size.height * 0.35f)
+        if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+    }
+    drawPath(path, color, style = Stroke(width = thickness, cap = StrokeCap.Round))
+}
+
+fun DrawScope.drawDotMatrix(data: FloatArray, primary: Color, secondary: Color, sensitivity: Float) {
+    val cols = data.size.coerceAtMost(24)
+    val colWidth = size.width / cols
+    val rows = 10
+
+    for (c in 0 until cols) {
+        val value = (data[c] * sensitivity).coerceIn(0f, 1f)
+        val activeRows = (value * rows).toInt()
+        for (r in 0 until rows) {
+            val x = c * colWidth + colWidth / 2f
+            val y = size.height - (r * 16f) - 20f
+            val isLit = r <= activeRows
+            val color = if (isLit) (if (r > 6) Color.Red else primary) else secondary.copy(alpha = 0.2f)
+            drawCircle(color = color, radius = 5f, center = Offset(x, y))
+        }
+    }
+}
+
+fun DrawScope.draw3DStyleBars(data: FloatArray, primary: Color, secondary: Color, sensitivity: Float) {
+    val count = data.size.coerceAtMost(20)
+    val width = size.width / (count * 1.3f)
+    val startX = 30f
+
+    for (i in 0 until count) {
+        val value = (data[i] * sensitivity).coerceIn(0.05f, 1f)
+        val h = value * size.height * 0.65f
+        val x = startX + i * (width + 10f)
+        val y = size.height - h - 30f
+
+        // Front face
+        drawRect(primary, topLeft = Offset(x, y), size = Size(width, h))
+        // Top 3D cap
+        val path = Path().apply {
+            moveTo(x, y)
+            lineTo(x + 12f, y - 12f)
+            lineTo(x + width + 12f, y - 12f)
+            lineTo(x + width, y)
+            close()
+        }
+        drawPath(path, secondary)
+    }
+}
+
+fun DrawScope.drawGradientSpectrum(data: FloatArray, primary: Color, secondary: Color, sensitivity: Float) {
+    val count = data.size.coerceAtMost(28)
+    val step = size.width / count
+    val brush = Brush.verticalGradient(listOf(secondary, primary, Color.Transparent))
+
+    for (i in 0 until count) {
+        val value = (data[i] * sensitivity).coerceIn(0.05f, 1f)
+        val h = value * size.height * 0.8f
+        val x = i * step + 2f
+        val y = size.height - h
+        drawRect(brush = brush, topLeft = Offset(x, y), size = Size(step - 4f, h))
+    }
+}
+
+fun DrawScope.drawRgbEqualizer(data: FloatArray, sensitivity: Float) {
+    val count = data.size.coerceAtMost(24)
+    val barWidth = size.width / (count * 1.5f)
+    val spacing = barWidth * 0.4f
+    val startX = (size.width - (count * (barWidth + spacing))) / 2f
+    val baselineY = size.height * 0.65f
+    val rainbowColors = listOf(Color.Red, Color.Magenta, Color.Blue, Color.Cyan, Color.Green, Color.Yellow)
+
+    for (i in 0 until count) {
+        val value = (data[i] * sensitivity).coerceIn(0.05f, 1f)
+        val maxBlocks = 12
+        val activeBlocks = (value * maxBlocks).toInt().coerceIn(1, maxBlocks)
+        val blockHeight = 10f
+        val blockSpacing = 3f
+        val x = startX + i * (barWidth + spacing)
+        val color = rainbowColors[i % rainbowColors.size]
+
+        // Main upward LED blocks
+        for (b in 0 until activeBlocks) {
+            val y = baselineY - (b * (blockHeight + blockSpacing))
+            val alpha = 1f - (b.toFloat() / maxBlocks) * 0.3f
+            drawRect(
+                color = color.copy(alpha = alpha),
+                topLeft = Offset(x, y),
+                size = Size(barWidth, blockHeight)
+            )
+        }
+
+        // Reflected downward LED blocks with mirror reflection
+        for (b in 0 until (activeBlocks / 2)) {
+            val y = baselineY + 4f + (b * (blockHeight + blockSpacing))
+            val alpha = (0.4f - (b.toFloat() / maxBlocks) * 0.3f).coerceAtLeast(0.05f)
+            drawRect(
+                color = color.copy(alpha = alpha),
+                topLeft = Offset(x, y),
+                size = Size(barWidth, blockHeight)
+            )
+        }
+    }
+}
