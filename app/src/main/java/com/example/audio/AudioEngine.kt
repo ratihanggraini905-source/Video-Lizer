@@ -91,7 +91,7 @@ class AudioEngine(private val context: Context) {
                                     val im = if (iIndex < fft.size) fft[iIndex].toInt() else 0
                                     val magnitude = kotlin.math.sqrt((r * r + im * im).toDouble()).toFloat()
                                     // Normalize magnitude (FFT range 0 to 128+)
-                                    out[i] = (magnitude / 128f).coerceIn(0.05f, 1f)
+                                    out[i] = kotlin.math.sqrt((magnitude / 128f).coerceIn(0f, 1f)).coerceIn(0.05f, 1f)
                                 }
                                 _frequencyData.value = applySmoothing(out)
                             }
