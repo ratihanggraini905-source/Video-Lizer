@@ -273,16 +273,53 @@
     @media (max-width: 640px) {
       .controls { grid-template-columns: repeat(2, 1fr); }
     }
-    /* Transparent overlay mode for Video-Lizer. */
-    html, body { width:100%; height:100%; min-height:100%; margin:0 !important; padding:0 !important; overflow:hidden !important; background:transparent !important; }
-    .wrap, .panel, .top, .top-main, .stage-panel, .stage-wrap {
-      display:block !important; width:100% !important; height:100% !important;
-      min-height:100% !important; max-height:none !important; margin:0 !important;
-      padding:0 !important; border:0 !important; border-radius:0 !important;
+    /* Video-Lizer embedded overlay: show ONLY the visualizer canvas. */
+    html, body {
+      position:relative !important;
+      width:100% !important; height:100% !important; min-height:100% !important;
+      margin:0 !important; padding:0 !important; overflow:hidden !important;
+      background:transparent !important;
+    }
+    .wrap, .panel {
+      position:relative !important;
+      display:block !important;
+      width:100% !important; height:100% !important; min-height:100% !important;
+      max-height:none !important; margin:0 !important; padding:0 !important;
+      border:0 !important; border-radius:0 !important;
       background:transparent !important; overflow:hidden !important;
     }
-    .title, .toolbar, .audio-bar, .energy-bar-row, .status, .controls, .hint, .beat-flash { display:none !important; }
-    canvas { display:block !important; width:100% !important; height:100% !important; border-radius:0 !important; background:transparent !important; pointer-events:none !important; }
+    .top {
+      position:absolute !important; inset:0 !important;
+      display:block !important; width:100% !important; height:100% !important;
+      margin:0 !important; padding:0 !important; overflow:hidden !important;
+      background:transparent !important;
+    }
+    .top-main, .title, .toolbar, .audio-bar, .energy-bar-row,
+    .status, .controls, .hint, .beat-flash {
+      display:none !important;
+    }
+    .stage-panel {
+      position:absolute !important; inset:0 !important;
+      display:block !important; width:100% !important; height:100% !important;
+      min-height:100% !important; max-height:none !important;
+      margin:0 !important; padding:0 !important;
+      border:0 !important; border-radius:0 !important;
+      background:transparent !important; overflow:hidden !important;
+    }
+    .stage-wrap {
+      position:absolute !important; inset:0 !important;
+      display:block !important; width:100% !important; height:100% !important;
+      min-height:100% !important; max-height:none !important;
+      margin:0 !important; padding:0 !important;
+      border:0 !important; border-radius:0 !important;
+      background:transparent !important; overflow:hidden !important;
+    }
+    canvas {
+      display:block !important; width:100% !important; height:100% !important;
+      margin:0 !important; padding:0 !important; border:0 !important;
+      border-radius:0 !important; background:transparent !important;
+      pointer-events:none !important;
+    }
   </style>
 </head>
 <body>
