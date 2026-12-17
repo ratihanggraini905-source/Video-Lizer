@@ -1,6 +1,7 @@
 package com.example.ui.components
 
 import android.net.Uri
+import android.view.LayoutInflater
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -98,11 +99,12 @@ fun PreviewPlayer(
                 videoUri != null && videoPlayer != null -> {
                     AndroidView(
                         factory = { viewContext ->
-                            PlayerView(viewContext).apply {
+                            (LayoutInflater.from(viewContext).inflate(
+                                com.example.R.layout.video_player_texture,
+                                null,
+                                false
+                            ) as PlayerView).apply {
                                 player = videoPlayer
-                                useController = false
-                                resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
-                                setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
                             }
                         },
                         update = { it.player = videoPlayer },
