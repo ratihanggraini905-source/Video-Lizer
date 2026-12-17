@@ -12,6 +12,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -47,6 +50,9 @@ fun PreviewPlayer(
         "1:1" -> Modifier.aspectRatio(1f)
         else -> Modifier.aspectRatio(16f / 9f)
     }
+    // Gesture transform state for positioning and resizing the visualizer overlay.
+    var visualizerScale by remember { mutableFloatStateOf(1f) }
+    var visualizerOffset by remember { mutableStateOf(Offset.Zero) }
     val backgroundMedia = projectState.backgroundMedia
     val videoUri = if (backgroundMedia?.type == MediaType.VIDEO) backgroundMedia.uri else null
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -140,7 +146,27 @@ fun PreviewPlayer(
             VisualizerRenderer(
                 config = projectState.visualizerConfig,
                 frequencyData = frequencyData,
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier
+                    .fillMaxSize()
+                    .pointerInput(projectState.visualizerConfig.locked) {
+                        detectTransformGestures { _, pan, zoom, _ ->
+                            if (!projectState.visualizerConfig.locked) {
+                                visualizerScale = (visualizerScale * zoom).coerceIn(0.35f, 3f)
+                                val maxX = size.width * 0.45f
+                                val maxY = size.height * 0.45f
+                                visualizerOffset = Offset(
+                                    (visualizerOffset.x + pan.x).coerceIn(-maxX, maxX),
+                                    (visualizerOffset.y + pan.y).coerceIn(-maxY, maxY)
+                                )
+                            }
+                        }
+                    }
+                    .graphicsLayer {
+                        scaleX = visualizerScale
+                        scaleY = visualizerScale
+                        translationX = visualizerOffset.x
+                        translationY = visualizerOffset.y
+                    }
             )
 
             projectState.textOverlays.forEach { textItem ->
