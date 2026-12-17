@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -7,7 +8,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -17,9 +18,17 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.media3.common.MediaItem as ExoMediaItem
+import androidx.media3.common.Player
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.ui.AspectRatioFrameLayout
+import androidx.media3.ui.PlayerView
 import coil.compose.AsyncImage
+import com.example.model.MediaType
 import com.example.model.ProjectState
 import com.example.visualizer.VisualizerRenderer
+import kotlinx.coroutines.delay
 
 @Composable
 fun PreviewPlayer(
@@ -36,80 +45,118 @@ fun PreviewPlayer(
 ) {
     val aspectRatioModifier = when (projectState.settings.aspectRatio) {
         "9:16" -> Modifier.aspectRatio(9f / 16f)
-        "1:1" -> Modifier.aspectRatio(1f / 1f)
+        "1:1" -> Modifier.aspectRatio(1f)
         else -> Modifier.aspectRatio(16f / 9f)
+    }
+    val backgroundMedia = projectState.backgroundMedia
+    val videoUri = if (backgroundMedia?.type == MediaType.VIDEO) backgroundMedia.uri else null
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val videoPlayer = remember(videoUri) {
+        if (videoUri != null) {
+            ExoPlayer.Builder(context).build().apply {
+                setMediaItem(ExoMediaItem.fromUri(videoUri))
+                volume = 0f
+                repeatMode = Player.REPEAT_MODE_OFF
+                prepare()
+                playWhenReady = false
+            }
+        } else null
+    }
+
+    DisposableEffect(videoPlayer) {
+        onDispose { videoPlayer?.release() }
+    }
+
+    LaunchedEffect(videoPlayer, isPlaying) {
+        videoPlayer?.playWhenReady = isPlaying
+    }
+
+    // Keep the silent video preview aligned with the imported audio timeline.
+    LaunchedEffect(videoPlayer, currentPosition, isPlaying) {
+        val player = videoPlayer ?: return@LaunchedEffect
+        if (kotlin.math.abs(player.currentPosition - currentPosition.toLong()) > 900L) {
+            player.seekTo(currentPosition.toLong().coerceAtLeast(0L))
+        }
+    }
+
+    LaunchedEffect(videoPlayer, isPlaying) {
+        val player = videoPlayer ?: return@LaunchedEffect
+        while (isPlaying) {
+            if (kotlin.math.abs(player.currentPosition - currentPosition.toLong()) > 1500L) {
+                player.seekTo(currentPosition.toLong().coerceAtLeast(0L))
+            }
+            delay(700)
+        }
     }
 
     Column(
-        modifier = modifier
-            .fillMaxSize()
-            .background(Color(0xFF0F111A))
-            .padding(16.dp),
+        modifier = modifier.fillMaxSize().background(Color(0xFF0F111A)).padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        // Preview Window
         Box(
-            modifier = Modifier
-                .fillMaxWidth(0.9f)
-                .then(aspectRatioModifier)
-                .clip(RoundedCornerShape(12.dp))
-                .background(Color.Black)
+            modifier = Modifier.fillMaxWidth(0.9f).then(aspectRatioModifier)
+                .clip(RoundedCornerShape(12.dp)).background(Color.Black)
                 .border(1.dp, Color(0xFF2E3248), RoundedCornerShape(12.dp))
         ) {
-            // Background Video or Photo
-            val bgMedia = projectState.backgroundMedia
-            if (bgMedia != null && bgMedia.uri != null) {
-                AsyncImage(
-                    model = bgMedia.uri,
-                    contentDescription = "Background Media",
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop
-                )
-            } else {
-                // Default artistic gradient background
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(
+            when {
+                videoUri != null && videoPlayer != null -> {
+                    AndroidView(
+                        factory = { viewContext ->
+                            PlayerView(viewContext).apply {
+                                player = videoPlayer
+                                useController = false
+                                resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                                setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
+                            }
+                        },
+                        update = { it.player = videoPlayer },
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+                backgroundMedia?.type == MediaType.PHOTO && backgroundMedia.uri != null -> {
+                    AsyncImage(
+                        model = backgroundMedia.uri,
+                        contentDescription = "Background Photo",
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
+                    )
+                }
+                else -> {
+                    Box(
+                        modifier = Modifier.fillMaxSize().background(
                             Brush.linearGradient(
                                 colors = listOf(Color(0xFF1E1035), Color(0xFF0F172A), Color(0xFF0A0F1D))
                             )
                         )
-                ) {
-                    Column(
-                        modifier = Modifier.align(Alignment.Center),
-                        horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.MusicVideo,
-                            contentDescription = null,
-                            tint = Color(0xFF9C27B0).copy(alpha = 0.5f),
-                            modifier = Modifier.size(64.dp)
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = "No Background Media",
-                            color = Color.Gray,
-                            fontSize = 14.sp
-                        )
+                        Column(
+                            modifier = Modifier.align(Alignment.Center),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.MusicVideo,
+                                contentDescription = null,
+                                tint = Color(0xFF9C27B0).copy(alpha = 0.5f),
+                                modifier = Modifier.size(64.dp)
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text("No Background Media", color = Color.Gray, fontSize = 14.sp)
+                        }
                     }
                 }
             }
 
-            // Visualizer Overlay (Transparent)
+            // Visualizer and text remain transparent overlays above the video/photo.
             VisualizerRenderer(
                 config = projectState.visualizerConfig,
                 frequencyData = frequencyData,
                 modifier = Modifier.fillMaxSize()
             )
 
-            // Text Overlays
             projectState.textOverlays.forEach { textItem ->
                 Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(24.dp),
+                    modifier = Modifier.fillMaxSize().padding(24.dp),
                     contentAlignment = Alignment.TopCenter
                 ) {
                     Text(
@@ -122,11 +169,8 @@ fun PreviewPlayer(
                 }
             }
 
-            // Status Badge top right
             Surface(
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(8.dp),
+                modifier = Modifier.align(Alignment.TopEnd).padding(8.dp),
                 color = Color.Black.copy(alpha = 0.6f),
                 shape = RoundedCornerShape(6.dp)
             ) {
@@ -140,51 +184,38 @@ fun PreviewPlayer(
         }
 
         Spacer(modifier = Modifier.height(16.dp))
-
-        // Transport Controls & Scrub bar
         Column(
-            modifier = Modifier
-                .fillMaxWidth(0.9f)
-                .background(Color(0xFF1A1F30), RoundedCornerShape(12.dp))
-                .padding(12.dp)
+            modifier = Modifier.fillMaxWidth(0.9f)
+                .background(Color(0xFF1A1F30), RoundedCornerShape(12.dp)).padding(12.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = formatTime(currentPosition),
-                    color = Color.LightGray,
-                    fontSize = 12.sp
-                )
+                Text(formatTime(currentPosition), color = Color.LightGray, fontSize = 12.sp)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     IconButton(onClick = onStopClick) {
                         Icon(Icons.Default.Stop, contentDescription = "Stop", tint = Color.White)
                     }
                     if (isPlaying) {
-                        FilledIconButton(onClick = onPauseClick, colors = IconButtonDefaults.filledIconButtonColors(containerColor = MaterialTheme.colorScheme.primary)) {
+                        FilledIconButton(onClick = onPauseClick) {
                             Icon(Icons.Default.Pause, contentDescription = "Pause", tint = Color.White)
                         }
                     } else {
-                        FilledIconButton(onClick = onPlayClick, colors = IconButtonDefaults.filledIconButtonColors(containerColor = MaterialTheme.colorScheme.primary)) {
+                        FilledIconButton(onClick = onPlayClick) {
                             Icon(Icons.Default.PlayArrow, contentDescription = "Play", tint = Color.White)
                         }
                     }
                 }
-                Text(
-                    text = formatTime(duration),
-                    color = Color.LightGray,
-                    fontSize = 12.sp
-                )
+                Text(formatTime(duration), color = Color.LightGray, fontSize = 12.sp)
             }
-
-            val sliderValue = if (duration > 0) (currentPosition.toFloat() / duration.toFloat()).coerceIn(0f, 1f) else 0f
+            val sliderValue = if (duration > 0) {
+                (currentPosition.toFloat() / duration.toFloat()).coerceIn(0f, 1f)
+            } else 0f
             Slider(
                 value = sliderValue,
-                onValueChange = { newVal ->
-                    onSeek((newVal * duration).toInt())
-                },
+                onValueChange = { onSeek((it * duration).toInt()) },
                 modifier = Modifier.fillMaxWidth()
             )
         }
