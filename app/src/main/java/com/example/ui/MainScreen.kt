@@ -74,12 +74,18 @@ fun MainScreen(viewModel: VidelizerViewModel) {
     val context = LocalContext.current
     var audioPermissionMessage by remember { mutableStateOf<String?>(null) }
     var microphoneEnabled by remember { mutableStateOf(false) }
+    var pendingAudioImport by remember { mutableStateOf(false) }
     val microphonePermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
-        microphoneEnabled = granted
         audioPermissionMessage = if (granted) null else
             "Izin mikrofon ditolak. Aktifkan izin Mikrofon melalui Pengaturan aplikasi."
+        if (granted) {
+            if (pendingAudioImport) {
+                pendingAudioImport = false
+                audioPickerLauncher.launch(arrayOf("audio/*"))
+            } else microphoneEnabled = true
+        } else pendingAudioImport = false
     }
 
     var newTextContent by remember { mutableStateOf("") }
@@ -189,7 +195,11 @@ fun MainScreen(viewModel: VidelizerViewModel) {
                                         Text("Photo", fontSize = 12.sp)
                                     }
                                     Button(
-                                        onClick = { audioPickerLauncher.launch(arrayOf("audio/*")) },
+                                        onClick = {
+                                            val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+                                            if (granted) audioPickerLauncher.launch(arrayOf("audio/*"))
+                                            else { pendingAudioImport = true; microphonePermissionLauncher.launch(Manifest.permission.RECORD_AUDIO) }
+                                        },
                                         modifier = Modifier.weight(1f)
                                     ) {
                                         Icon(Icons.Default.AudioFile, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -209,8 +219,8 @@ fun MainScreen(viewModel: VidelizerViewModel) {
                                             val granted = ContextCompat.checkSelfPermission(
                                                 context, Manifest.permission.RECORD_AUDIO
                                             ) == PackageManager.PERMISSION_GRANTED
-                                            if (granted) microphoneEnabled = true
-                                            else microphonePermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                                            if (granted) { viewModel.pause(); microphoneEnabled = true }
+                                            else { pendingAudioImport = false; microphonePermissionLauncher.launch(Manifest.permission.RECORD_AUDIO) }
                                         }
                                     },
                                     modifier = Modifier.fillMaxWidth(),
