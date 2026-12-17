@@ -1,6 +1,5 @@
 package com.example.ui.components
 
-import android.net.Uri
 import android.view.LayoutInflater
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -13,12 +12,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -27,7 +22,6 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.MediaItem as ExoMediaItem
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import coil.compose.AsyncImage
 import com.example.model.MediaType
@@ -51,9 +45,6 @@ fun PreviewPlayer(
         "1:1" -> Modifier.aspectRatio(1f)
         else -> Modifier.aspectRatio(16f / 9f)
     }
-    // Gesture transform state for positioning and resizing the visualizer overlay.
-    var visualizerScale by remember { mutableFloatStateOf(1f) }
-    var visualizerOffset by remember { mutableStateOf(Offset.Zero) }
     val backgroundMedia = projectState.backgroundMedia
     val videoUri = if (backgroundMedia?.type == MediaType.VIDEO) backgroundMedia.uri else null
     val context = androidx.compose.ui.platform.LocalContext.current
