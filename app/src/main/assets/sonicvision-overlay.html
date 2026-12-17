@@ -2463,39 +2463,93 @@
         }
       });
 
-      // Interaksi Drag / Geser untuk memutar sudut kamera di mode 3D
+      // Drag one finger to move the overlay (2D) or rotate the 3D camera.
+      // Pinch with two fingers to zoom every visualizer mode.
+      let overlayScale = 1;
+      let overlayX = 0;
+      let overlayY = 0;
+      const activePointers = new Map();
+      let pinchStartDistance = 0;
+      let pinchStartScale = 1;
+      let previousPoint = null;
+
+      function applyOverlayTransform() {
+        canvas.style.transformOrigin = 'center center';
+        canvas.style.transform = `translate(${overlayX}px, ${overlayY}px) scale(${overlayScale})`;
+      }
+      function pointerDistance(a, b) {
+        return Math.hypot(a.x - b.x, a.y - b.y);
+      }
+
       canvas.addEventListener('pointerdown', (e) => {
-        if (!MODES[state.modeIndex].is3D) return;
-        state.cam.dragging = true;
-        state.cam.lastX = e.clientX;
-        state.cam.lastY = e.clientY;
-        canvas.style.cursor = 'grabbing';
+        activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
         canvas.setPointerCapture?.(e.pointerId);
-      });
-
-      canvas.addEventListener('pointermove', (e) => {
-        if (!state.cam.dragging) return;
-        const dx = e.clientX - state.cam.lastX;
-        const dy = e.clientY - state.cam.lastY;
-        state.cam.lastX = e.clientX;
-        state.cam.lastY = e.clientY;
-
-        const modeId = MODES[state.modeIndex].id;
-        if (modeId === 'konsol3d') {
-          state.cam.targetKonsolYaw = clamp(state.cam.targetKonsolYaw + dx * 0.006, -0.95, 0.95);
-          state.cam.targetKonsolPitch = clamp(state.cam.targetKonsolPitch + dy * 0.005, -0.15, 0.58);
-        } else if (modeId === 'cakram3d') {
-          state.cam.cakramYaw += dx * 0.008;
-          state.cam.targetCakramPitch = clamp(state.cam.targetCakramPitch + dy * 0.005, 0.14, 1.15);
+        if (activePointers.size >= 2) {
+          const pts = [...activePointers.values()];
+          pinchStartDistance = Math.max(1, pointerDistance(pts[0], pts[1]));
+          pinchStartScale = overlayScale;
+          state.cam.dragging = false;
+          previousPoint = null;
+          return;
+        }
+        previousPoint = { x: e.clientX, y: e.clientY };
+        if (MODES[state.modeIndex].is3D) {
+          state.cam.dragging = true;
+          state.cam.lastX = e.clientX;
+          state.cam.lastY = e.clientY;
+          canvas.style.cursor = 'grabbing';
         }
       });
 
-      const stopDrag = () => {
-        state.cam.dragging = false;
-        canvas.style.cursor = MODES[state.modeIndex].is3D ? 'grab' : 'default';
+      canvas.addEventListener('pointermove', (e) => {
+        if (!activePointers.has(e.pointerId)) return;
+        activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (activePointers.size >= 2) {
+          const pts = [...activePointers.values()];
+          const distance = Math.max(1, pointerDistance(pts[0], pts[1]));
+          overlayScale = clamp(pinchStartScale * distance / Math.max(1, pinchStartDistance), 0.35, 3);
+          applyOverlayTransform();
+          return;
+        }
+        if (!previousPoint) previousPoint = { x: e.clientX, y: e.clientY };
+        const dx = e.clientX - previousPoint.x;
+        const dy = e.clientY - previousPoint.y;
+        previousPoint = { x: e.clientX, y: e.clientY };
+        const modeId = MODES[state.modeIndex].id;
+        if (MODES[state.modeIndex].is3D && state.cam.dragging) {
+          if (modeId === 'konsol3d') {
+            state.cam.targetKonsolYaw = clamp(state.cam.targetKonsolYaw + dx * 0.006, -0.95, 0.95);
+            state.cam.targetKonsolPitch = clamp(state.cam.targetKonsolPitch + dy * 0.005, -0.15, 0.58);
+          } else if (modeId === 'cakram3d') {
+            state.cam.cakramYaw += dx * 0.008;
+            state.cam.targetCakramPitch = clamp(state.cam.targetCakramPitch + dy * 0.005, 0.14, 1.15);
+          }
+        } else {
+          overlayX = clamp(overlayX + dx, -viewW * 0.45, viewW * 0.45);
+          overlayY = clamp(overlayY + dy, -viewH * 0.45, viewH * 0.45);
+          applyOverlayTransform();
+        }
+      });
+
+      const stopDrag = (e) => {
+        activePointers.delete(e.pointerId);
+        if (activePointers.size === 0) {
+          state.cam.dragging = false;
+          previousPoint = null;
+          canvas.style.cursor = MODES[state.modeIndex].is3D ? 'grab' : 'move';
+        } else {
+          const remaining = [...activePointers.values()][0];
+          previousPoint = { x: remaining.x, y: remaining.y };
+          state.cam.dragging = false;
+        }
       };
       canvas.addEventListener('pointerup', stopDrag);
       canvas.addEventListener('pointercancel', stopDrag);
+      canvas.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        overlayScale = clamp(overlayScale * (e.deltaY < 0 ? 1.08 : 0.92), 0.35, 3);
+        applyOverlayTransform();
+      }, { passive: false });
 
       // Pintasan Keyboard Studio
       window.addEventListener('keydown', (e) => {
