@@ -83,41 +83,42 @@ class AudioEngine(private val context: Context) {
                             if (fft != null && fft.isNotEmpty() && _isPlaying.value) {
                                 val n = 32
                                 val out = FloatArray(n)
-                                // Spread 32 bars across the usable FFT bins and use logarithmic
-                                // amplitude scaling. Linear scaling made most music appear as
-                                // a thin, almost motionless strip on phone speakers.
+                                // Android Visualizer FFT layout:
+                                // [DC, Nyquist, real(1), imag(1), real(2), imag(2), ...].
+                                // Use peak energy in each logarithmic band so quiet bins do not
+                                // flatten the whole spectrum and every band gets a useful response.
                                 val maxBin = (fft.size / 2 - 1).coerceAtLeast(2)
+                                val minLog = kotlin.math.ln(1.0)
+                                val maxLog = kotlin.math.ln(maxBin.toDouble())
                                 for (i in 0 until n) {
-                                    val startRatio = i.toDouble() / n.toDouble()
-                                    val endRatio = (i + 1).toDouble() / n.toDouble()
-                                    val startBin = kotlin.math.exp(
-                                        kotlin.math.ln(1.0) +
-                                            (kotlin.math.ln(maxBin.toDouble()) - kotlin.math.ln(1.0)) * startRatio
-                                    ).toInt().coerceIn(1, maxBin)
-                                    val endBin = kotlin.math.exp(
-                                        kotlin.math.ln(1.0) +
-                                            (kotlin.math.ln(maxBin.toDouble()) - kotlin.math.ln(1.0)) * endRatio
+                                    val startRatio = i.toDouble() / n
+                                    val endRatio = (i + 1).toDouble() / n
+                                    val startBin = kotlin.math.exp(minLog + (maxLog - minLog) * startRatio)
+                                        .toInt().coerceIn(1, maxBin)
+                                    val endBin = kotlin.math.ceil(
+                                        kotlin.math.exp(minLog + (maxLog - minLog) * endRatio)
                                     ).toInt().coerceIn(startBin + 1, maxBin + 1)
 
-                                    var magnitudeSum = 0.0
-                                    var samples = 0
+                                    var peakMagnitude = 0.0
                                     for (bin in startBin until endBin) {
                                         val realIndex = bin * 2
                                         val imagIndex = realIndex + 1
                                         if (imagIndex < fft.size) {
                                             val real = fft[realIndex].toInt()
                                             val imag = fft[imagIndex].toInt()
-                                            magnitudeSum += kotlin.math.sqrt(
+                                            val magnitude = kotlin.math.sqrt(
                                                 (real * real + imag * imag).toDouble()
                                             )
-                                            samples++
+                                            if (magnitude > peakMagnitude) peakMagnitude = magnitude
                                         }
                                     }
-                                    val averageMagnitude = if (samples > 0) magnitudeSum / samples else 0.0
-                                    val logarithmicLevel =
-                                        (kotlin.math.ln(1.0 + averageMagnitude) / kotlin.math.ln(129.0))
-                                            .toFloat()
-                                    out[i] = (logarithmicLevel * 1.15f).coerceIn(0.04f, 1f)
+
+                                    val db = if (peakMagnitude > 0.0) {
+                                        20.0 * kotlin.math.log10(peakMagnitude / 128.0)
+                                    } else -72.0
+                                    val normalized = ((db + 54.0) / 54.0).toFloat().coerceIn(0f, 1f)
+                                    out[i] = (kotlin.math.sqrt(normalized.toDouble()).toFloat() * 1.15f)
+                                        .coerceIn(0.035f, 1f)
                                 }
                                 _frequencyData.value = applySmoothing(out)
                             }
