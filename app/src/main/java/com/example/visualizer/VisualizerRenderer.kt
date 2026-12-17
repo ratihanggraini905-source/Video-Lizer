@@ -3,6 +3,7 @@ package com.example.visualizer
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -24,23 +25,33 @@ fun VisualizerRenderer(
     val secondaryColor = Color(config.colorSecondary)
     val opacity = config.opacity
     val sensitivity = config.sensitivity
+    val displayData = remember(frequencyData, config.barCount) {
+        val count = config.barCount.coerceIn(8, 64)
+        if (frequencyData.isEmpty()) FloatArray(0) else FloatArray(count) { index ->
+            val sourceIndex = index.toFloat() * (frequencyData.size - 1) / (count - 1).coerceAtLeast(1)
+            val low = sourceIndex.toInt().coerceIn(0, frequencyData.lastIndex)
+            val high = (low + 1).coerceAtMost(frequencyData.lastIndex)
+            val fraction = sourceIndex - low
+            frequencyData[low] * (1f - fraction) + frequencyData[high] * fraction
+        }
+    }
 
     Canvas(modifier = modifier.fillMaxSize()) {
-        if (frequencyData.isEmpty()) return@Canvas
+        if (displayData.isEmpty()) return@Canvas
 
         drawWithOpacity(opacity) {
             when (config.style) {
-                VisualizerStyle.CLASSIC_BARS -> drawClassicBars(frequencyData, primaryColor, sensitivity)
-                VisualizerStyle.RAINBOW_SPECTRUM -> drawRainbowSpectrum(frequencyData, sensitivity)
-                VisualizerStyle.MIRROR_SPECTRUM -> drawMirrorSpectrum(frequencyData, primaryColor, secondaryColor, sensitivity)
-                VisualizerStyle.NEON_SPECTRUM -> drawNeonSpectrum(frequencyData, primaryColor, secondaryColor, config.glow, sensitivity)
-                VisualizerStyle.CIRCULAR_SPECTRUM -> drawCircularSpectrum(frequencyData, primaryColor, secondaryColor, sensitivity)
-                VisualizerStyle.RADIAL_WAVEFORM -> drawRadialWaveform(frequencyData, secondaryColor, sensitivity)
-                VisualizerStyle.FREQUENCY_WAVE -> drawFrequencyWave(frequencyData, primaryColor, config.lineThickness, sensitivity)
-                VisualizerStyle.DOT_MATRIX -> drawDotMatrix(frequencyData, primaryColor, secondaryColor, sensitivity)
-                VisualizerStyle.STYLE_3D -> draw3DStyleBars(frequencyData, primaryColor, secondaryColor, sensitivity)
-                VisualizerStyle.GRADIENT_SPECTRUM -> drawGradientSpectrum(frequencyData, primaryColor, secondaryColor, sensitivity)
-                VisualizerStyle.RGB_EQUALIZER -> drawRgbEqualizer(frequencyData, sensitivity)
+                VisualizerStyle.CLASSIC_BARS -> drawClassicBars(displayData, primaryColor, sensitivity)
+                VisualizerStyle.RAINBOW_SPECTRUM -> drawRainbowSpectrum(displayData, sensitivity)
+                VisualizerStyle.MIRROR_SPECTRUM -> drawMirrorSpectrum(displayData, primaryColor, secondaryColor, sensitivity)
+                VisualizerStyle.NEON_SPECTRUM -> drawNeonSpectrum(displayData, primaryColor, secondaryColor, config.glow, sensitivity)
+                VisualizerStyle.CIRCULAR_SPECTRUM -> drawCircularSpectrum(displayData, primaryColor, secondaryColor, sensitivity)
+                VisualizerStyle.RADIAL_WAVEFORM -> drawRadialWaveform(displayData, secondaryColor, sensitivity)
+                VisualizerStyle.FREQUENCY_WAVE -> drawFrequencyWave(displayData, primaryColor, config.lineThickness, sensitivity)
+                VisualizerStyle.DOT_MATRIX -> drawDotMatrix(displayData, primaryColor, secondaryColor, sensitivity)
+                VisualizerStyle.STYLE_3D -> draw3DStyleBars(displayData, primaryColor, secondaryColor, sensitivity)
+                VisualizerStyle.GRADIENT_SPECTRUM -> drawGradientSpectrum(displayData, primaryColor, secondaryColor, sensitivity)
+                VisualizerStyle.RGB_EQUALIZER -> drawRgbEqualizer(displayData, sensitivity)
             }
         }
     }
