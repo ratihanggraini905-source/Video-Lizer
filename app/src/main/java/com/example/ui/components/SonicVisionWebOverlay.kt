@@ -30,7 +30,7 @@ fun SonicVisionWebOverlay(
     val webViewState = remember { mutableStateOf<WebView?>(null) }
     val pageReady = remember { mutableStateOf(false) }
 
-    DisposableEffect(webViewState.value) {
+    DisposableEffect(Unit) {
         onDispose {
             webViewState.value?.apply {
                 stopLoading()
