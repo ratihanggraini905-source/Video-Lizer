@@ -44,6 +44,7 @@ fun MainScreen(viewModel: VidelizerViewModel) {
     val currentPosition by viewModel.currentPosition.collectAsState()
     val duration by viewModel.duration.collectAsState()
     val frequencyData by viewModel.frequencyData.collectAsState()
+    val visualizerError by viewModel.visualizerError.collectAsState()
     val isExporting by viewModel.isExporting.collectAsState()
     val exportProgress by viewModel.exportProgress.collectAsState()
     val exportSuccessMessage by viewModel.exportSuccessMessage.collectAsState()
@@ -71,12 +72,16 @@ fun MainScreen(viewModel: VidelizerViewModel) {
     }
 
     val context = LocalContext.current
+    var audioPermissionMessage by remember { mutableStateOf<String?>(null) }
     val audioPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
-        // Audio playback remains available even if permission is denied;
-        // RECORD_AUDIO is needed for the live Android FFT visualizer.
-        audioPickerLauncher.launch(arrayOf("audio/*"))
+        if (granted) {
+            audioPermissionMessage = null
+            audioPickerLauncher.launch(arrayOf("audio/*"))
+        } else {
+            audioPermissionMessage = "Izin mikrofon diperlukan agar batang visualizer dapat membaca frekuensi musik. Aktifkan izin di Pengaturan aplikasi."
+        }
     }
 
     var newTextContent by remember { mutableStateOf("") }
@@ -191,6 +196,7 @@ fun MainScreen(viewModel: VidelizerViewModel) {
                                                 Manifest.permission.RECORD_AUDIO
                                             ) == PackageManager.PERMISSION_GRANTED
                                             if (hasAudioPermission) {
+                                                audioPermissionMessage = null
                                                 audioPickerLauncher.launch(arrayOf("audio/*"))
                                             } else {
                                                 audioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
@@ -206,6 +212,10 @@ fun MainScreen(viewModel: VidelizerViewModel) {
                                 Spacer(modifier = Modifier.height(12.dp))
                                 Text("Active Background: ${projectState.backgroundMedia?.name ?: "None"}", color = Color.LightGray, fontSize = 12.sp)
                                 Text("Active Music Audio: ${projectState.audioMedia?.name ?: "None"}", color = Color.LightGray, fontSize = 12.sp)
+                                audioPermissionMessage?.let { Text(it, color = Color(0xFFFFB74D), fontSize = 11.sp) }
+                                visualizerError?.let { error ->
+                                    if (projectState.audioMedia != null) Text(error, color = Color(0xFFFFB74D), fontSize = 11.sp)
+                                }
                             }
 
                             HomeTool.VISUALIZER -> {
@@ -213,6 +223,7 @@ fun MainScreen(viewModel: VidelizerViewModel) {
                                 Spacer(modifier = Modifier.height(12.dp))
 
                                 Text("Current Style: ${projectState.visualizerConfig.style.displayName}", color = Color.Cyan, fontSize = 13.sp)
+                                visualizerError?.let { Text(it, color = Color(0xFFFFB74D), fontSize = 11.sp) }
                                 Spacer(modifier = Modifier.height(8.dp))
 
                                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -228,6 +239,13 @@ fun MainScreen(viewModel: VidelizerViewModel) {
                                 }
 
                                 Spacer(modifier = Modifier.height(12.dp))
+                                Text("Number of Bars: ${projectState.visualizerConfig.barCount}", color = Color.LightGray, fontSize = 12.sp)
+                                Slider(
+                                    value = projectState.visualizerConfig.barCount.toFloat(),
+                                    onValueChange = { count -> viewModel.updateVisualizerConfig { it.copy(barCount = count.toInt().coerceIn(8, 64)) } },
+                                    valueRange = 8f..64f,
+                                    steps = 55
+                                )
                                 Text("Sensitivity: ${String.format("%.1f", projectState.visualizerConfig.sensitivity)}x", color = Color.LightGray, fontSize = 12.sp)
                                 Slider(
                                     value = projectState.visualizerConfig.sensitivity,
