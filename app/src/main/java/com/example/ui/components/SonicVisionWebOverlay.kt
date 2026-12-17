@@ -35,6 +35,7 @@ fun SonicVisionWebOverlay(
     DisposableEffect(Unit) {
         onDispose {
             webViewState.value?.apply {
+                evaluateJavascript("document.querySelector('[data-source=sim]')?.click();", null)
                 stopLoading()
                 loadUrl("about:blank")
                 removeAllViews()
