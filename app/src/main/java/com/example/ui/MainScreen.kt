@@ -73,15 +73,13 @@ fun MainScreen(viewModel: VidelizerViewModel) {
 
     val context = LocalContext.current
     var audioPermissionMessage by remember { mutableStateOf<String?>(null) }
-    val audioPermissionLauncher = rememberLauncherForActivityResult(
+    var microphoneEnabled by remember { mutableStateOf(false) }
+    val microphonePermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
-        if (granted) {
-            audioPermissionMessage = null
-            audioPickerLauncher.launch(arrayOf("audio/*"))
-        } else {
-            audioPermissionMessage = "Izin mikrofon diperlukan agar batang visualizer dapat membaca frekuensi musik. Aktifkan izin di Pengaturan aplikasi."
-        }
+        microphoneEnabled = granted
+        audioPermissionMessage = if (granted) null else
+            "Izin mikrofon ditolak. Aktifkan izin Mikrofon melalui Pengaturan aplikasi."
     }
 
     var newTextContent by remember { mutableStateOf("") }
@@ -128,6 +126,7 @@ fun MainScreen(viewModel: VidelizerViewModel) {
                     currentPosition = currentPosition,
                     duration = duration,
                     frequencyData = frequencyData,
+                    microphoneEnabled = microphoneEnabled,
                     onPlayClick = { viewModel.play() },
                     onPauseClick = { viewModel.pause() },
                     onStopClick = { viewModel.stop() },
@@ -190,18 +189,7 @@ fun MainScreen(viewModel: VidelizerViewModel) {
                                         Text("Photo", fontSize = 12.sp)
                                     }
                                     Button(
-                                        onClick = {
-                                            val hasAudioPermission = ContextCompat.checkSelfPermission(
-                                                context,
-                                                Manifest.permission.RECORD_AUDIO
-                                            ) == PackageManager.PERMISSION_GRANTED
-                                            if (hasAudioPermission) {
-                                                audioPermissionMessage = null
-                                                audioPickerLauncher.launch(arrayOf("audio/*"))
-                                            } else {
-                                                audioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
-                                            }
-                                        },
+                                        onClick = { audioPickerLauncher.launch(arrayOf("audio/*")) },
                                         modifier = Modifier.weight(1f)
                                     ) {
                                         Icon(Icons.Default.AudioFile, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -212,6 +200,31 @@ fun MainScreen(viewModel: VidelizerViewModel) {
                                 Spacer(modifier = Modifier.height(12.dp))
                                 Text("Active Background: ${projectState.backgroundMedia?.name ?: "None"}", color = Color.LightGray, fontSize = 12.sp)
                                 Text("Active Music Audio: ${projectState.audioMedia?.name ?: "None"}", color = Color.LightGray, fontSize = 12.sp)
+                                Spacer(modifier = Modifier.height(10.dp))
+                                Button(
+                                    onClick = {
+                                        if (microphoneEnabled) {
+                                            microphoneEnabled = false
+                                        } else {
+                                            val granted = ContextCompat.checkSelfPermission(
+                                                context, Manifest.permission.RECORD_AUDIO
+                                            ) == PackageManager.PERMISSION_GRANTED
+                                            if (granted) microphoneEnabled = true
+                                            else microphonePermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                                        }
+                                    },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = if (microphoneEnabled) Color(0xFFB91C1C) else MaterialTheme.colorScheme.secondary
+                                    )
+                                ) {
+                                    Icon(
+                                        if (microphoneEnabled) Icons.Default.MicOff else Icons.Default.Mic,
+                                        contentDescription = null
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(if (microphoneEnabled) "Matikan Mikrofon" else "Aktifkan Mikrofon Langsung")
+                                }
                                 audioPermissionMessage?.let { Text(it, color = Color(0xFFFFB74D), fontSize = 11.sp) }
                                 visualizerError?.let { error ->
                                     if (projectState.audioMedia != null) Text(error, color = Color(0xFFFFB74D), fontSize = 11.sp)
