@@ -27,12 +27,22 @@ fun VisualizerRenderer(
     val sensitivity = config.sensitivity
     val displayData = remember(frequencyData, config.barCount) {
         val count = config.barCount.coerceIn(8, 64)
-        if (frequencyData.isEmpty()) FloatArray(0) else FloatArray(count) { index ->
-            val sourceIndex = index.toFloat() * (frequencyData.size - 1) / (count - 1).coerceAtLeast(1)
-            val low = sourceIndex.toInt().coerceIn(0, frequencyData.lastIndex)
-            val high = (low + 1).coerceAtMost(frequencyData.lastIndex)
-            val fraction = sourceIndex - low
-            frequencyData[low] * (1f - fraction) + frequencyData[high] * fraction
+        if (frequencyData.isEmpty()) FloatArray(0) else {
+            // Mirror the spectrum around the horizontal center so both sides react
+            // evenly instead of making the visualizer look weighted to one side.
+            val half = (count + 1) / 2
+            val leftToCenter = FloatArray(half) { index ->
+                val sourceIndex = index.toFloat() * (frequencyData.size - 1) /
+                    (half - 1).coerceAtLeast(1)
+                val low = sourceIndex.toInt().coerceIn(0, frequencyData.lastIndex)
+                val high = (low + 1).coerceAtMost(frequencyData.lastIndex)
+                val fraction = sourceIndex - low
+                frequencyData[low] * (1f - fraction) + frequencyData[high] * fraction
+            }
+            FloatArray(count) { index ->
+                val mirroredIndex = if (index < half) index else count - 1 - index
+                leftToCenter[mirroredIndex]
+            }
         }
     }
 
