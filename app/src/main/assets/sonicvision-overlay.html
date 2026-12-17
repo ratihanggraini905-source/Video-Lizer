@@ -550,7 +550,8 @@
       glow: 1.0,
       reflection: 1.0,
       palette: 'default',
-      density: 'medium', // 'low' | 'medium' | 'high'
+      density: 'medium', // optional preset label
+      barCount: 32,
       beatPulse: true,
       autoOrbit: true,
       autoCycle: false,
@@ -1106,7 +1107,7 @@
         ctx.fillRect(0, 0, w, h);
 
         const horizonY = h * 0.67;
-        const cols = state.density === 'low' ? 64 : state.density === 'high' ? 116 : 90;
+        const cols = state.barCount;
         const colW = w / cols;
         const dotGapX = Math.max(1.8, colW * 0.25);
         const dotW = Math.max(2.2, colW - dotGapX);
@@ -1236,7 +1237,7 @@
         ctx.fillStyle = floorGrad;
         ctx.fillRect(0, horizonY, w, h - horizonY);
 
-        const cols = state.density === 'low' ? 18 : state.density === 'high' ? 32 : 24;
+        const cols = state.barCount;
         const marginX = w * 0.085;
         const drawW = w - marginX * 2;
         const slotW = drawW / cols;
@@ -1311,7 +1312,7 @@
         const cx = w * 0.5;
         const cy = h * 0.57;
 
-        const barCount = EQ31_LABELS.length; // 31 pita ISO standar
+        const barCount = state.barCount;
         const totalWidth = 19.6;
         const stepX = totalWidth / barCount;
         const barWidth = stepX * 0.68;
@@ -1503,7 +1504,7 @@
           ctx.textBaseline = 'middle';
           ctx.fillStyle = 'rgba(245, 245, 248, 0.92)';
           ctx.font = `600 ${fontPx}px "Inter", sans-serif`;
-          ctx.fillText(EQ31_LABELS[i], 0, -fontPx * 0.42);
+          ctx.fillText(EQ31_LABELS[Math.round(i / Math.max(1, barCount - 1) * (EQ31_LABELS.length - 1))], 0, -fontPx * 0.42);
           ctx.fillStyle = 'rgba(190, 195, 205, 0.68)';
           ctx.font = `500 ${fontPx * 0.72}px "JetBrains Mono", monospace`;
           ctx.fillText('Hz', 0, fontPx * 0.56);
@@ -1535,7 +1536,7 @@
         ctx.fillStyle = seaGrad;
         ctx.fillRect(0, horizonY, w, h - horizonY);
 
-        const cols = state.density === 'low' ? 20 : state.density === 'high' ? 38 : 28;
+        const cols = state.barCount;
         const spanW = w * 0.72;
         const startX = (w - spanW) * 0.5;
         const colW = spanW / cols;
@@ -1641,7 +1642,7 @@
         ctx.fillRect(0, 0, w, h);
 
         const horizonY = h * 0.51;
-        const colsPerSide = state.density === 'low' ? 32 : state.density === 'high' ? 60 : 46;
+        const colsPerSide = Math.max(4, Math.round(state.barCount / 2));
         const totalCols = colsPerSide * 2;
         const slotW = w / totalCols;
         const gapX = Math.max(1.5, slotW * 0.24);
@@ -1721,7 +1722,7 @@
         const cx = w * 0.5;
         const cy = h * 0.54;
 
-        const spokes = state.density === 'low' ? 72 : state.density === 'high' ? 132 : 108;
+        const spokes = state.barCount;
         const rIn = 1.65;
         const rOut = 6.2;
 
@@ -1811,7 +1812,7 @@
         ctx.fillStyle = '#09090b';
         ctx.fillRect(0, 0, w, h);
 
-        const cols = state.density === 'low' ? 28 : state.density === 'high' ? 54 : 40;
+        const cols = state.barCount;
         const slotW = w / cols;
         const gapX = Math.max(4, slotW * 0.28);
         const barW = Math.max(4, slotW - gapX);
@@ -1906,7 +1907,7 @@
         ctx.restore();
 
         // Garis gelombang kapsul vertikal simetris atas-bawah
-        const cols = state.density === 'low' ? 54 : state.density === 'high' ? 104 : 76;
+        const cols = state.barCount;
         const marginX = w * 0.025;
         const drawW = w - marginX * 2;
         const slotW = drawW / cols;
@@ -1958,6 +1959,7 @@
       state.glow = clamp(Number(glow) || 0, 0, 2);
       canvas.style.opacity = String(clamp(Number(opacity) || 1, 0.1, 1));
       const bars = Number(barCount) || 32;
+      state.barCount = clamp(bars, 8, 64);
       state.density = bars <= 20 ? 'low' : bars >= 48 ? 'high' : 'medium';
     };
 
@@ -2432,6 +2434,7 @@
       document.querySelectorAll('.density-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
           state.density = btn.dataset.density;
+          state.barCount = state.density === 'low' ? 16 : state.density === 'high' ? 64 : 32;
           document.querySelectorAll('.density-btn').forEach((b) => {
             b.classList.remove('active', 'text-white');
             b.classList.add('text-zinc-300');
