@@ -28,7 +28,6 @@ import coil.compose.AsyncImage
 import com.example.model.MediaType
 import com.example.model.ProjectState
 import com.example.visualizer.VisualizerRenderer
-import kotlinx.coroutines.delay
 
 @Composable
 fun PreviewPlayer(
@@ -76,16 +75,6 @@ fun PreviewPlayer(
         val player = videoPlayer ?: return@LaunchedEffect
         if (kotlin.math.abs(player.currentPosition - currentPosition.toLong()) > 900L) {
             player.seekTo(currentPosition.toLong().coerceAtLeast(0L))
-        }
-    }
-
-    LaunchedEffect(videoPlayer, isPlaying) {
-        val player = videoPlayer ?: return@LaunchedEffect
-        while (isPlaying) {
-            if (kotlin.math.abs(player.currentPosition - currentPosition.toLong()) > 1500L) {
-                player.seekTo(currentPosition.toLong().coerceAtLeast(0L))
-            }
-            delay(700)
         }
     }
 
