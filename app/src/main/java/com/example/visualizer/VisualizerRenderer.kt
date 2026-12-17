@@ -300,7 +300,7 @@ fun DrawScope.drawRgbEqualizer(data: FloatArray, sensitivity: Float) {
     for (i in 0 until count) {
         val value = (data[i.coerceAtMost(data.lastIndex)] * sensitivity)
             .coerceIn(0f, 1f)
-        val activeBlocks = (value * maxBlocks).toInt().coerceIn(0, maxBlocks)
+        // Round upward so low-level frequency activity still lights the first LED segment.\n        val activeBlocks = if (value > 0.045f) kotlin.math.ceil(value * maxBlocks).toInt().coerceIn(1, maxBlocks) else 0
         val x = sideMargin + i * (barWidth + gap)
         val hue = (275f + (i.toFloat() / (count - 1).coerceAtLeast(1)) * 360f) % 360f
         val color = Color.hsv(hue, 0.92f, 1f)
@@ -330,7 +330,7 @@ fun DrawScope.drawRgbEqualizer(data: FloatArray, sensitivity: Float) {
         }
 
         // Short mirrored reflection, fading smoothly toward the bottom.
-        val reflected = (activeBlocks * 0.72f).toInt().coerceAtMost(reflectionBlocks)
+        val reflected = if (activeBlocks > 0) (activeBlocks * 0.72f).toInt().coerceAtLeast(1).coerceAtMost(reflectionBlocks) else 0
         for (block in 0 until reflected) {
             val y = baselineY + segmentGap + block * (segmentHeight + segmentGap)
             val fade = (0.30f * (1f - block.toFloat() / reflectionBlocks))
