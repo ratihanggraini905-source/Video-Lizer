@@ -31,7 +31,7 @@ enum class VisualizerPosition {
 }
 
 data class VisualizerConfig(
-    val style: VisualizerStyle = VisualizerStyle.RGB_EQUALIZER,
+    val style: VisualizerStyle = VisualizerStyle.DOTS,
     val colorPrimary: Long = 0xFF9C27B0, // Purple
     val colorSecondary: Long = 0xFF00E5FF, // Cyan
     val position: VisualizerPosition = VisualizerPosition.BOTTOM,
